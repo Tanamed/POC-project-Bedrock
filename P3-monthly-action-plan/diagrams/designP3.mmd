@@ -1,0 +1,34 @@
+﻿flowchart TB
+  subgraph SRC["SOURCES"]
+    TM["MS Teams chat<br/>~3 engineers"]
+    SPL["SharePoint library<br/>Excel / photos / PPT template"]
+  end
+  subgraph ING["1 INGESTION"]
+    EBH["EventBridge hourly"] --> SYNC["Lambda + Graph API"]
+    TM --> SYNC
+    SPL --> SYNC
+    SYNC --> Q[("SQS + DLQ")] --> NORM["Lambda Normalize<br/>dedup / map owner-project-action"]
+  end
+  subgraph DATA["2 PERSISTENT DATA"]
+    NORM --> DDB[("DynamoDB<br/>owners / replies / reminders")]
+    NORM --> S3[("S3<br/>Excel / photos / PPTX assets")]
+    NORM --> DQ{"Data Quality Gate"}
+    DQ -->|ไม่ผ่าน| EXC[("Exception records")]
+    DQ -->|ผ่าน| DS["Monthly Dataset"]
+  end
+  subgraph WF["3 MONTHLY AGENTIC WORKFLOW"]
+    EBM["EventBridge monthly<br/>deadline + reminder schedule"] --> SFN["Step Functions Standard"]
+    DS --> SFN
+    SFN --> BR["Bedrock Claude<br/>consolidate + next actions"]
+    SFN --> MISS{"Missing update?"}
+    MISS -->|ใช่| BOT["Teams Bot / Email reminder"]
+    BOT -.->|reply resumes cycle| SFN
+    MISS -->|ไม่| BR
+  end
+  subgraph PPT["4 PRESENTATION + APPROVAL"]
+    BR --> SD["Structured Slide Data + Validator"]
+    SD --> GEN["PPTX Generator<br/>Lambda python-pptx / ECS optional"]
+    GEN --> UP["SharePoint upload via Graph<br/>versioned draft"]
+    UP --> MR["Manager Review<br/>Approve / Request changes"]
+    MR -.->|ขอแก้ไข| GEN
+  end

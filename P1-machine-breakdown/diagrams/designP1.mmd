@@ -1,0 +1,39 @@
+﻿flowchart TB
+  subgraph S1["1 INGESTION"]
+    T["ช่างเทคนิค ~20 คน<br/>LINE group"] --> L["LINE Platform"]
+    L -->|Webhook POST| APIGW["API Gateway"]
+    APIGW --> RCV["Lambda Receiver<br/>verify signature"]
+    RCV --> SQS[("SQS + DLQ")]
+  end
+  subgraph S2["2 PROCESSING / CASE STORE"]
+    SQS --> MP["Lambda Message Processor<br/>dedup / download / correlate"]
+    MP --> DDB[("DynamoDB<br/>Cases / Events / Findings")]
+    MP --> S3[("S3 evidence")]
+  end
+  subgraph S3G["3 ORCHESTRATION + AI"]
+    MP --> SFN["Step Functions Standard<br/>Case Workflow"]
+    SFN --> AGT["Lambda Agent Invoker"]
+    AGT --> AC["Bedrock AgentCore"]
+    AC --> CL["Claude multimodal"]
+    AC --> KB["Bedrock Knowledge Bases"]
+    SP["SharePoint manuals"] -->|sync| S3M[("S3 manuals")] --> KB
+    AC --> DEC{"ข้อมูลพอ?"}
+  end
+  subgraph S4["4 HUMAN-IN-THE-LOOP"]
+    DEC -->|ไม่พอ| PUSH["Lambda LINE Push<br/>+ task token"]
+    PUSH --> L
+    PUSH --> WAIT["Wait for callback"]
+    L -.->|reply| MP
+    WAIT -.->|SendTaskSuccess| SFN
+    DEC -->|พอ| FIND["Save PROVISIONAL findings"]
+    FIND --> DDB
+  end
+  subgraph S5["5 REPORTING"]
+    EB["EventBridge Scheduler<br/>daily / weekly"] --> RPT["Step Functions Report Workflow"]
+    RPT --> BR["Bedrock สรุปรายงาน"]
+    RPT --> S3R[("S3 reports + photos")]
+    S3R --> GR["Lambda Graph sendMail"]
+    GR --> MGR["Head Technical / Manager<br/>Microsoft 365"]
+  end
+  DDB --> RPT
+

@@ -1,0 +1,28 @@
+﻿flowchart TB
+  subgraph ING["1 DATA INGESTION"]
+    LINE["LINE Group<br/>text + photos"] --> APIGW["API Gateway"] --> RCV["Lambda Receiver<br/>verify / enqueue"]
+    O365["M365 mailbox<br/>text + attachments"] --> EBH["EventBridge hourly"] --> SYNC["Lambda + Graph delta query"]
+  end
+  RCV --> Q[("SQS + DLQ<br/>shared queue")]
+  SYNC --> Q
+  subgraph PRC["2 PROCESSING + STORAGE"]
+    Q --> MP["Lambda Message Processor<br/>dedup / map project-task"]
+    MP --> DDB[("DynamoDB<br/>Projects Tasks Updates Snapshots Exceptions")]
+    MP --> S3[("S3 files")]
+    PM["Project Master Sync<br/>Excel / SharePoint via Graph"] --> DDB
+  end
+  subgraph DAY["3 DAILY BATCH ANALYSIS"]
+    EBD["EventBridge Scheduler<br/>daily - cutoff TBD"] --> ORC["Orchestrator<br/>Step Functions Map per project"]
+    DDB --> ORC
+    ORC --> BR["Bedrock Claude<br/>extract JSON - no %"]
+    BR --> RULE["Lambda Business Rules<br/>validate ID / stage<br/>progress = sum of approved weights"]
+    RULE --> SNAP[("Daily Snapshot")]
+    RULE --> EXC[("Exceptions<br/>manual review")]
+  end
+  subgraph REP["4 REPORT DELIVERY"]
+    SNAP --> RB["Lambda + Bedrock Report"]
+    RB --> VAL["Report Validation<br/>metrics + source links"]
+    VAL --> S3R[("S3 report + evidence")]
+    S3R --> GR["Graph sendMail"] --> MGR["Manager / Stakeholders"]
+  end
+  CC["CROSS-CUTTING: IAM / Secrets Manager / KMS / CloudWatch / DLQ / Idempotency / Entra ID"]

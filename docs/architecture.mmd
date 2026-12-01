@@ -1,0 +1,71 @@
+flowchart LR
+  subgraph IN["Input channels"]
+    LINE["LINE group<br/>(P1 ~20 technicians, P2)"]
+    MAIL["Microsoft 365 email<br/>(P2, P1 optional)"]
+    TEAMS["Microsoft Teams chat<br/>(P3 ~3 engineers)"]
+    SPO["SharePoint<br/>manuals, project master,<br/>Excel, photos, PPT template"]
+  end
+
+  subgraph ING["Ingestion (all projects)"]
+    APIGW["API Gateway + Lambda<br/>verify LINE signature"]
+    SYNC["EventBridge hourly +<br/>Lambda Graph sync"]
+    Q[("SQS + DLQ")]
+    NORM["Lambda: dedup / map / download"]
+  end
+
+  subgraph STORE["State and evidence"]
+    DDB[("DynamoDB")]
+    S3[("S3 (SSE-KMS)")]
+  end
+
+  subgraph P1["P1 Machine breakdown"]
+    SFN1["Step Functions Standard<br/>case workflow + waitForTaskToken"]
+    AC["Bedrock AgentCore<br/>+ Claude multimodal"]
+    KB["Bedrock Knowledge Bases<br/>(manuals, SOPs)"]
+  end
+
+  subgraph P2["P2 Progress tracking"]
+    ORC["Daily orchestrator<br/>(Step Functions Map)"]
+    BR2["Bedrock Claude<br/>extract JSON, no percentages"]
+    RULES["Lambda business rules<br/>weighted milestones"]
+  end
+
+  subgraph P3["P3 Monthly Action Plan"]
+    SFN3["Step Functions Standard<br/>monthly cycle + reminders"]
+    BR3["Bedrock Claude<br/>structured slide data"]
+    GEN["PPTX generator<br/>python-pptx"]
+  end
+
+  subgraph OUT["Outputs and human review"]
+    PUSH["LINE Push / Teams bot<br/>follow-up questions"]
+    RPT["Reports via Graph sendMail<br/>(P1 daily/weekly, P2 daily)"]
+    DRAFT["Draft PPTX in SharePoint<br/>(P3)"]
+    MGR["Manager / Head Technical<br/>review and approval"]
+  end
+
+  LINE --> APIGW --> Q
+  MAIL --> SYNC
+  TEAMS --> SYNC
+  SPO --> SYNC
+  SYNC --> Q
+  Q --> NORM
+  NORM --> DDB
+  NORM --> S3
+
+  NORM --> SFN1
+  SFN1 --> AC
+  KB --> AC
+  SPO -. "manual sync" .-> KB
+  SFN1 --> PUSH
+  PUSH -. "reply resumes case" .-> SFN1
+
+  DDB --> ORC --> BR2 --> RULES --> DDB
+
+  DDB --> SFN3
+  SFN3 --> BR3 --> GEN --> DRAFT
+  SFN3 --> PUSH
+
+  DDB --> RPT
+  RULES --> RPT
+  RPT --> MGR
+  DRAFT --> MGR
