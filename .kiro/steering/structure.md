@@ -13,7 +13,7 @@ P2-progress-tracking/
 P3-monthly-action-plan/
   .kiro/specs/<project-name>/       requirements.md, design.md, tasks.md
   docs/                             architecture.png, deployment.md, cost-estimation.md,
-                                    test-results.md, limitations.md
+                                    limitations.md
   diagrams/                         designPn.mmd (source) and designPn.png (rendered)
   requirementPn.md / ...ENG.md      requirements (Thai / English)
   designPn.md / ...ENG.md           design (Thai / English)
@@ -30,7 +30,7 @@ P3-monthly-action-plan/
 - Requirement IDs are `FR-nn` and `NFR-nn`, scoped per project. In program-level files they are written `P1-FR-01`.
 - Task IDs are `phase.number` (for example `0.3`) and reference requirement IDs and design sections.
 - Diagrams: edit the `.mmd` source, then re-render the `.png`. Do not edit PNGs by hand. Each project's `docs/architecture.png` is a copy of its `diagrams/designPn.png`.
-- `test-results.md` records only tests that were actually run. Cost files hold no prices until the Pricing Calculator has produced them.
+- Cost files hold no prices until the Pricing Calculator has produced them.
 
 ## When code is added
 

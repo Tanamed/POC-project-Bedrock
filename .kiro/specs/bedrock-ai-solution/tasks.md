@@ -36,7 +36,7 @@ Nothing has been implemented yet. All tasks below are `[ ]`.
 
 - [ ] 3.1 IAM review, secret rotation, WAF, prompt injection tests
 - [ ] 3.2 Unit, integration, and end-to-end tests per project acceptance criteria
-- [ ] 3.3 Load and latency measurement; record in each project's `docs/test-results.md`
+- [ ] 3.3 Load and latency measurement
 - [ ] 3.4 Cost estimate with the AWS Pricing Calculator; record in each project's `docs/cost-estimation.md` and in the shared `docs/cost-estimation.md`
 - [ ] 3.5 UAT and customer sign-off
 
